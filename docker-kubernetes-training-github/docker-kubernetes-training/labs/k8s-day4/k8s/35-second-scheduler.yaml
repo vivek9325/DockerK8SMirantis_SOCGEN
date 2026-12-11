@@ -1,0 +1,94 @@
+# Lab 4.3 step 14 (optional): a second scheduler named my-scheduler, adapted from the Kubernetes docs
+# task "Configure Multiple Schedulers". It runs the stock kube-scheduler image with its own profile name.
+# Change the image tag to match your cluster:  kubectl version  (server line)
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: my-scheduler
+  namespace: kube-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: my-scheduler-as-kube-scheduler
+subjects:
+  - { kind: ServiceAccount, name: my-scheduler, namespace: kube-system }
+roleRef: { kind: ClusterRole, name: "system:kube-scheduler", apiGroup: rbac.authorization.k8s.io }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: my-scheduler-as-volume-scheduler
+subjects:
+  - { kind: ServiceAccount, name: my-scheduler, namespace: kube-system }
+roleRef: { kind: ClusterRole, name: "system:volume-scheduler", apiGroup: rbac.authorization.k8s.io }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: my-scheduler-extension-apiserver-authentication-reader
+  namespace: kube-system
+subjects:
+  - { kind: ServiceAccount, name: my-scheduler, namespace: kube-system }
+roleRef: { kind: Role, name: extension-apiserver-authentication-reader, apiGroup: rbac.authorization.k8s.io }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: my-scheduler-config
+  namespace: kube-system
+data:
+  my-scheduler-config.yaml: |
+    apiVersion: kubescheduler.config.k8s.io/v1
+    kind: KubeSchedulerConfiguration
+    profiles:
+      - schedulerName: my-scheduler
+    leaderElection:
+      leaderElect: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: my-scheduler
+  namespace: kube-system
+  labels: { component: my-scheduler, tier: control-plane }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { component: my-scheduler }
+  template:
+    metadata:
+      labels: { component: my-scheduler, tier: control-plane }
+    spec:
+      serviceAccountName: my-scheduler
+      containers:
+        - name: kube-second-scheduler
+          image: registry.k8s.io/kube-scheduler:v1.37.4
+          command:
+            - /usr/local/bin/kube-scheduler
+            - --config=/etc/kubernetes/my-scheduler/my-scheduler-config.yaml
+          livenessProbe:
+            httpGet: { path: /healthz, port: 10259, scheme: HTTPS }
+            initialDelaySeconds: 15
+          readinessProbe:
+            httpGet: { path: /healthz, port: 10259, scheme: HTTPS }
+          resources:
+            requests: { cpu: 100m }
+          volumeMounts:
+            - { name: config-volume, mountPath: /etc/kubernetes/my-scheduler }
+      volumes:
+        - name: config-volume
+          configMap:
+            name: my-scheduler-config
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: picked-by-my-scheduler
+  namespace: day4
+spec:
+  schedulerName: my-scheduler          # Pending forever if no scheduler with this name is running
+  containers:
+    - name: app
+      image: busybox:1.36
+      command: ["sleep", "3600"]

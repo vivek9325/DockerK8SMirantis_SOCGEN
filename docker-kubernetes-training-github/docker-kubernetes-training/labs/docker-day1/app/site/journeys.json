@@ -1,0 +1,6 @@
+[
+  {"id": 1001, "from": "Bengaluru", "to": "Lisbon", "depart": "2027-01-14", "price_eur": 612},
+  {"id": 1002, "from": "Bengaluru", "to": "Tokyo", "depart": "2027-01-20", "price_eur": 540},
+  {"id": 1003, "from": "Mumbai", "to": "Lisbon", "depart": "2027-02-03", "price_eur": 588},
+  {"id": 1004, "from": "Delhi", "to": "Vienna", "depart": "2027-02-11", "price_eur": 497}
+]

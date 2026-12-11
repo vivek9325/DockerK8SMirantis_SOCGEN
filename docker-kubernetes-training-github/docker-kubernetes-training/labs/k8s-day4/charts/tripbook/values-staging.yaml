@@ -1,0 +1,5 @@
+# Example override file:  helm upgrade shop-front ./tripbook -f tripbook/values-staging.yaml
+replicaCount: 3
+greeting: "Welcome to tripbook STAGING"
+ingress:
+  enabled: true

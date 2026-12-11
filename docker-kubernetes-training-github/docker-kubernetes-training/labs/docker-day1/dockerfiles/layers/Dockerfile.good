@@ -1,0 +1,5 @@
+# One RUN: download, install and clean up in the same layer
+FROM ubuntu:24.04
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends python3 \
+ && rm -rf /var/lib/apt/lists/*

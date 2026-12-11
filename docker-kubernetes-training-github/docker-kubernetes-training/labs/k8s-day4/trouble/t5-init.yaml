@@ -1,0 +1,15 @@
+# Scenario 5: checkout
+apiVersion: v1
+kind: Pod
+metadata:
+  name: checkout
+  namespace: trouble
+spec:
+  initContainers:
+    - name: wait-for-payments
+      image: busybox:1.36
+      command: ["sh", "-c", "until nslookup payments.trouble.svc.cluster.local; do echo waiting for payments; sleep 3; done"]
+  containers:
+    - name: app
+      image: busybox:1.36
+      command: ["sh", "-c", "echo checkout ready; sleep 3600"]

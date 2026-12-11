@@ -1,0 +1,7 @@
+# Namespace for most Day 4 labs
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: day4
+  labels:
+    course: k8s-day4

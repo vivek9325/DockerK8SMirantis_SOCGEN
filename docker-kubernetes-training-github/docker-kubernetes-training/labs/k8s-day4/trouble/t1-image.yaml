@@ -1,0 +1,18 @@
+# Scenario 1: brochure
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: brochure
+  namespace: trouble
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: brochure }
+  template:
+    metadata:
+      labels: { app: brochure }
+    spec:
+      containers:
+        - name: web
+          image: busybox:1.36.9-latest
+          command: ["sh", "-c", "mkdir -p /www && echo brochure > /www/index.html && httpd -f -p 8080 -h /www"]

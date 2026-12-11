@@ -1,0 +1,51 @@
+# Lab 5.4: L7 routing rules for tripbook.
+#   www.tripbook.example.com/api/...           -> api (adds a response header)
+#   www.tripbook.example.com + "X-Canary: true" -> web-canary (2.1)
+#   www.tripbook.example.com/...               -> web 90 %, web-canary 10 %
+#   secure.tripbook.example.com (HTTPS)        -> web
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: www
+  namespace: tripbook
+spec:
+  parentRefs:
+    - name: tripbook
+      namespace: tripbook-gw
+      sectionName: http
+  hostnames: ["www.tripbook.example.com"]
+  rules:
+    - matches:
+        - path: { type: PathPrefix, value: /api }
+      filters:
+        - type: ResponseHeaderModifier
+          responseHeaderModifier:
+            add:
+              - { name: X-Tripbook-Route, value: api }
+      backendRefs:
+        - { name: api, port: 8081 }
+    - matches:
+        - headers:
+            - { name: X-Canary, value: "true" }
+      backendRefs:
+        - { name: web-canary, port: 80 }
+    - matches:
+        - path: { type: PathPrefix, value: / }
+      backendRefs:
+        - { name: web, port: 80, weight: 90 }
+        - { name: web-canary, port: 80, weight: 10 }
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: secure
+  namespace: tripbook
+spec:
+  parentRefs:
+    - name: tripbook
+      namespace: tripbook-gw
+      sectionName: https
+  hostnames: ["secure.tripbook.example.com"]
+  rules:
+    - backendRefs:
+        - { name: web, port: 80 }

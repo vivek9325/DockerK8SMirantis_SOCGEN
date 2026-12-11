@@ -1,0 +1,32 @@
+# Lab 4.6: the CPU-hungry sample app from the Kubernetes HPA walkthrough.
+# Each request does a burst of arithmetic, so load turns into CPU use.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: php-apache
+  namespace: day4
+  labels: { app.kubernetes.io/name: php-apache }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: php-apache }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: php-apache }
+    spec:
+      containers:
+        - name: php-apache
+          image: registry.k8s.io/hpa-example
+          ports: [{ containerPort: 80, name: http }]
+          resources:
+            requests: { cpu: 200m }      # the HPA's percentage is measured against this
+            limits: { cpu: 500m }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: php-apache
+  namespace: day4
+spec:
+  selector: { app.kubernetes.io/name: php-apache }
+  ports: [{ name: http, port: 80, targetPort: http }]

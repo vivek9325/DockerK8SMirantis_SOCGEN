@@ -1,0 +1,13 @@
+# Scenario 2: deals
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: deals
+  namespace: tripbook
+spec:
+  parentRefs:
+    - { name: tripbook, namespace: tripbook-gw, sectionName: http }
+  hostnames: ["deals.tripbook.example.com"]
+  rules:
+    - backendRefs:
+        - { name: web-v2, port: 80 }

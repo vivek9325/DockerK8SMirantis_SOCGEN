@@ -1,0 +1,26 @@
+# Lab-only secrets, credentials and cluster data: never commit
+*.env
+*.key
+*.crt
+*.csr
+*.pem
+*.lic
+*kubeconf*
+*kubeconfig*
+admin.conf
+mke4.yaml
+mke4.yaml.orig
+# etcd snapshots, support dumps, image archives
+*.db
+*dsinfo*
+support-bundle-*
+*.tar
+*.tgz
+*.tar.gz
+*.zip
+# Local clutter
+__pycache__/
+*.log
+
+# Lab input that must stay in the repo (Lab 1.5: COPY vs ADD)
+!labs/docker-day1/dockerfiles/copy-add/files/site.tar.gz

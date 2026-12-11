@@ -1,0 +1,30 @@
+# Lab 4.9: API audit policy. The first matching rule wins.
+apiVersion: audit.k8s.io/v1
+kind: Policy
+omitStages: [RequestReceived]
+rules:
+  # Skip noisy, low-value traffic.
+  - level: None
+    nonResourceURLs: ["/healthz*", "/readyz*", "/livez*", "/version", "/openapi*"]
+  - level: None
+    resources:
+      - group: coordination.k8s.io
+        resources: [leases]
+  - level: None                        # kubelets reading the Secrets their Pods mount
+    userGroups: ["system:nodes"]
+    verbs: [get, list, watch]
+  # Secrets: record every access, who and what, never the content.
+  - level: Metadata
+    resources:
+      - group: ""
+        resources: [secrets]
+  # Other reads: skip.
+  - level: None
+    verbs: [get, list, watch]
+  # RBAC changes: record the full request and response.
+  - level: RequestResponse
+    resources:
+      - group: rbac.authorization.k8s.io
+  # Every other change: record the request body.
+  - level: Request
+    verbs: [create, update, patch, delete, deletecollection]

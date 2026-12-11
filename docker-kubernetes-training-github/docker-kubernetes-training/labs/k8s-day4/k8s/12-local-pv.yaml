@@ -1,0 +1,56 @@
+# Lab 4.1 steps 3-6: static provisioning. An admin creates the PV; a user claims it with a PVC.
+# Before applying: on worker1 run  sudo mkdir -p /srv/tripbook-data
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: local-manual
+provisioner: kubernetes.io/no-provisioner     # no dynamic provisioning: PVs are made by hand
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Retain
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: pv-worker1-data
+  labels: { course: k8s-day4 }
+spec:
+  capacity:
+    storage: 1Gi
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: local-manual
+  local:
+    path: /srv/tripbook-data
+  nodeAffinity:                     # a local PV must say which node holds the disk
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - { key: kubernetes.io/hostname, operator: In, values: [worker1] }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: notes
+  namespace: day4
+spec:
+  storageClassName: local-manual
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 500Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: notes-writer
+  namespace: day4
+spec:
+  containers:
+    - name: writer
+      image: busybox:1.36
+      command: ["sh", "-c", "echo \"$(date '+%F %T') note from $(hostname)\" >> /data/notes.txt; cat /data/notes.txt; sleep 3600"]
+      volumeMounts: [{ name: data, mountPath: /data }]
+  volumes:
+    - name: data
+      persistentVolumeClaim:
+        claimName: notes

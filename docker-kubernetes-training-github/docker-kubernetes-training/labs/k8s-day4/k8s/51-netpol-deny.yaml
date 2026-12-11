@@ -1,0 +1,9 @@
+# Lab 4.5 step 3: default deny. Selects every Pod in shop and allows no traffic in or out.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: shop
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]

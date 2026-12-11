@@ -1,0 +1,47 @@
+# Lab 3.6: all three probes on a slow-starting app
+#   startup    protects the 20-second warm-up: up to 12 x 5 s = 60 s before the kubelet gives up
+#   liveness   restarts the container when /health fails 3 times in a row
+#   readiness  takes the Pod out of the Service the first time /ready fails
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: probes
+  labels: { app: probes }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: probes }
+  template:
+    metadata:
+      labels: { app: probes }
+    spec:
+      containers:
+        - name: web
+          image: docker.io/YOUR_ID/tripbook:2.0
+          env:
+            - { name: STARTUP_DELAY, value: "20" }
+          ports: [{ containerPort: 8080, name: http }]
+          startupProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 5
+            failureThreshold: 12
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 5
+            failureThreshold: 3
+            timeoutSeconds: 2
+          readinessProbe:
+            httpGet: { path: /ready, port: http }
+            periodSeconds: 3
+            failureThreshold: 1
+          resources:
+            requests: { cpu: 50m, memory: 32Mi }
+            limits: { cpu: 250m, memory: 128Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: probes
+spec:
+  selector: { app: probes }
+  ports: [{ name: http, port: 80, targetPort: http }]

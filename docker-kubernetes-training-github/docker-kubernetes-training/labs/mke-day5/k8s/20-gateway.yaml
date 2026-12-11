@@ -1,0 +1,58 @@
+# Lab 5.4: an application Gateway on the MKE-managed Envoy Gateway controller.
+# Uses MKE's GatewayClass "mke-gateway-ingress". Never create Gateway API objects in the "mke" namespace.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: tripbook-gw
+---
+# Envoy Gateway's own resource: run this Gateway's Envoy proxy behind a NodePort Service
+# (no cloud load balancer in the lab). Kubernetes picks the node ports; bin/gw-ports.sh reads them.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: nodeport-proxy
+  namespace: tripbook-gw
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyService:
+        type: NodePort
+        externalTrafficPolicy: Cluster
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: tripbook
+  namespace: tripbook-gw
+spec:
+  gatewayClassName: mke-gateway-ingress
+  infrastructure:
+    parametersRef:
+      group: gateway.envoyproxy.io
+      kind: EnvoyProxy
+      name: nodeport-proxy
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      hostname: "*.tripbook.example.com"
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels: { gateway-access: "true" }
+    - name: https
+      protocol: HTTPS
+      port: 443
+      hostname: secure.tripbook.example.com
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - kind: Secret
+            name: tripbook-tls          # created in step 9 by bin/mkcert-lab.sh, never stored in the pack
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels: { gateway-access: "true" }

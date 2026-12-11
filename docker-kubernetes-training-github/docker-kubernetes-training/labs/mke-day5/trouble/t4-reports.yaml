@@ -1,0 +1,30 @@
+# Scenario 4: reports
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: reports
+  namespace: tripbook
+  labels: { app.kubernetes.io/name: reports, app.kubernetes.io/part-of: tripbook }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: reports }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: reports, app.kubernetes.io/part-of: tripbook }
+    spec:
+      containers:
+        - name: reports
+          image: docker.io/YOUR_ID/tripbook:2.0
+          command:
+            - python3
+            - -c
+            - |
+              import time
+              print("reports: loading 64 MB of booking history", flush=True)
+              history = b"x" * (64 * 1024 * 1024)   # really touches 64 MB
+              print("reports: ready", flush=True)
+              time.sleep(3600)
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { cpu: 200m, memory: 32Mi }

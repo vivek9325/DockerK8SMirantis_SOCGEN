@@ -1,0 +1,13 @@
+# Lab 4.3 step 2: nodeSelector. Runs only on nodes labelled disk=ssd (you label worker1 first).
+apiVersion: v1
+kind: Pod
+metadata:
+  name: fast-disk
+  namespace: day4
+spec:
+  nodeSelector:
+    disk: ssd
+  containers:
+    - name: app
+      image: busybox:1.36
+      command: ["sleep", "3600"]

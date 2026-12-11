@@ -1,0 +1,5 @@
+# Each RUN is its own layer: deleting files in a later layer does not shrink earlier ones
+FROM ubuntu:24.04
+RUN apt-get update
+RUN apt-get install -y python3
+RUN rm -rf /var/lib/apt/lists/*

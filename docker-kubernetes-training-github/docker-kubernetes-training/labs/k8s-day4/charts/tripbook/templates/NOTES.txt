@@ -1,0 +1,11 @@
+tripbook {{ .Chart.AppVersion }} is installed as release "{{ .Release.Name }}" in namespace "{{ .Release.Namespace }}".
+
+Try it from inside the cluster:
+  kubectl -n {{ .Release.Namespace }} run curl-test --rm -it --restart=Never --image=busybox:1.36 -- wget -qO- http://{{ include "tripbook.fullname" . }}/version
+{{- if .Values.ingress.enabled }}
+
+From outside, through Traefik:
+  curl -H 'Host: {{ .Values.ingress.host }}' http://<traefik-external-ip>/
+{{- end }}
+
+Run the chart's test:  helm test {{ .Release.Name }} -n {{ .Release.Namespace }}

@@ -1,0 +1,83 @@
+# Lab 4.4 steps 1-6: a ServiceAccount that may read Pods and their logs in day4, and list nodes cluster-wide.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: reporter
+  namespace: day4
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: pod-reader
+  namespace: day4
+rules:
+  - apiGroups: [""]
+    resources: [pods, pods/log]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: reporter-reads-pods
+  namespace: day4
+subjects:
+  - { kind: ServiceAccount, name: reporter, namespace: day4 }
+roleRef: { kind: Role, name: pod-reader, apiGroup: rbac.authorization.k8s.io }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: node-viewer
+rules:
+  - apiGroups: [""]
+    resources: [nodes]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: reporter-views-nodes
+subjects:
+  - { kind: ServiceAccount, name: reporter, namespace: day4 }
+roleRef: { kind: ClusterRole, name: node-viewer, apiGroup: rbac.authorization.k8s.io }
+---
+# A tiny API client: lists whatever path you give it, using the Pod's ServiceAccount token.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: api-client
+  namespace: day4
+data:
+  api.py: |
+    import json, os, ssl, sys, urllib.request, urllib.error
+    SA = os.environ.get("SA_DIR", "/var/run/secrets/kubernetes.io/serviceaccount")
+    API = os.environ.get("API", "https://kubernetes.default.svc")
+    token = open(SA + "/token").read().strip()          # never printed
+    ctx = ssl.create_default_context(cafile=SA + "/ca.crt")
+    req = urllib.request.Request(API + sys.argv[1], headers={"Authorization": "Bearer " + token})
+    try:
+        with urllib.request.urlopen(req, context=ctx, timeout=5) as r:
+            body = json.load(r)
+            print(r.status, body.get("kind"))
+            for item in body.get("items", []):
+                print("  ", item["metadata"]["name"])
+    except urllib.error.HTTPError as e:
+        body = json.load(e)
+        print(e.code, body.get("reason"), "-", body.get("message"))
+---
+# A Pod that runs as "reporter". Kubernetes mounts a short-lived token for that ServiceAccount.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: reporter-shell
+  namespace: day4
+spec:
+  serviceAccountName: reporter
+  containers:
+    - name: shell
+      image: docker.io/YOUR_ID/tripbook:2.0     # Ubuntu + Python 3, built on Day 3
+      command: ["sleep", "infinity"]
+      volumeMounts: [{ name: client, mountPath: /opt/client, readOnly: true }]
+  volumes:
+    - name: client
+      configMap: { name: api-client }

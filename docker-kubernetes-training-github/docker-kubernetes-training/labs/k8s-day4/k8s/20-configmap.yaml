@@ -1,0 +1,62 @@
+# Lab 4.2: ConfigMaps as environment variables and as files.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tripbook-settings
+  namespace: day4
+data:
+  GREETING: "Welcome to tripbook (from a ConfigMap)"
+  LOG_LEVEL: "info"
+  banner.txt: |
+    ==============================
+     tripbook - Day 4 config demo
+    ==============================
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: config-demo
+  namespace: day4
+spec:
+  containers:
+    - name: show
+      image: busybox:1.36
+      # Every 10 s print the env value (fixed at start) and the mounted file (refreshed by the kubelet).
+      command: ["sh", "-c", "while true; do echo \"env LOG_LEVEL=$LOG_LEVEL  file LOG_LEVEL=$(cat /etc/tripbook/LOG_LEVEL)\"; sleep 10; done"]
+      env:
+        - name: LOG_LEVEL
+          valueFrom:
+            configMapKeyRef: { name: tripbook-settings, key: LOG_LEVEL }
+      volumeMounts:
+        - { name: settings, mountPath: /etc/tripbook, readOnly: true }
+  volumes:
+    - name: settings
+      configMap:
+        name: tripbook-settings
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: greeter
+  namespace: day4
+  labels: { app.kubernetes.io/name: greeter }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: greeter }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: greeter }
+    spec:
+      containers:
+        - name: web
+          image: docker.io/YOUR_ID/tripbook:2.0
+          env:
+            - { name: MODE, value: web }
+            - name: GREETING
+              valueFrom:
+                configMapKeyRef: { name: tripbook-settings, key: GREETING }
+          ports: [{ containerPort: 8080, name: http }]
+          resources:
+            requests: { cpu: 50m, memory: 32Mi }
+            limits: { cpu: 250m, memory: 128Mi }

@@ -1,0 +1,25 @@
+# Default values for the tripbook chart. Override with -f my-values.yaml or --set key=value.
+replicaCount: 2
+
+image:
+  repository: docker.io/YOUR_ID/tripbook
+  tag: ""                 # empty = use the chart's appVersion
+  pullPolicy: IfNotPresent
+
+greeting: "Welcome to tripbook (installed by Helm)"
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: false
+  className: traefik
+  host: helm.tripbook.example.com
+
+resources:
+  requests: { cpu: 50m, memory: 32Mi }
+  limits: { cpu: 250m, memory: 128Mi }
+
+hooks:
+  preflight: true         # run the pre-install/pre-upgrade check Job

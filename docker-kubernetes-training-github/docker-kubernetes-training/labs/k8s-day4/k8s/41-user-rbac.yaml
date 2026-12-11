@@ -1,0 +1,19 @@
+# Lab 4.4 steps 7-11: a human user "maya" (from a client certificate) in group "dev-team".
+# maya may edit most objects in day4 (built-in ClusterRole "edit"); the whole group may view day4.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: maya-edits-day4
+  namespace: day4
+subjects:
+  - { kind: User, name: maya, apiGroup: rbac.authorization.k8s.io }
+roleRef: { kind: ClusterRole, name: edit, apiGroup: rbac.authorization.k8s.io }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: dev-team-views-day4
+  namespace: day4
+subjects:
+  - { kind: Group, name: dev-team, apiGroup: rbac.authorization.k8s.io }
+roleRef: { kind: ClusterRole, name: view, apiGroup: rbac.authorization.k8s.io }

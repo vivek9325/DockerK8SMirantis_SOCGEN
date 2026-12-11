@@ -1,0 +1,52 @@
+# Lab 5.5: an application-level support bundle, collected with the troubleshoot.sh kubectl plugin:
+#   kubectl support-bundle support/tripbook-support-bundle.yaml
+# It complements "mkectl support collect" (the platform dump) with tripbook's own objects, logs and checks.
+apiVersion: troubleshoot.sh/v1beta2
+kind: SupportBundle
+metadata:
+  name: tripbook
+spec:
+  collectors:
+    - clusterInfo: {}
+    - clusterResources:
+        namespaces: [tripbook, tripbook-gw]
+    - logs:
+        name: tripbook/logs
+        namespace: tripbook
+        selector: [app.kubernetes.io/part-of=tripbook]
+        limits:
+          maxLines: 2000
+  analyzers:
+    - deploymentStatus:
+        name: api
+        namespace: tripbook
+        outcomes:
+          - fail:
+              when: "< 1"
+              message: The api Deployment has no ready replicas.
+          - warn:
+              when: "< 2"
+              message: The api Deployment is running with fewer than 2 ready replicas.
+          - pass:
+              message: The api Deployment has at least 2 ready replicas.
+    - deploymentStatus:
+        name: web
+        namespace: tripbook
+        outcomes:
+          - fail:
+              when: "< 1"
+              message: The web Deployment has no ready replicas.
+          - pass:
+              message: The web Deployment is serving.
+    - textAnalyze:
+        checkName: api readiness failures
+        fileName: tripbook/logs/api-*/api.log
+        # tripbook api answers /ready with 503 when Redis does not reply to PING; the access log records it.
+        regex: '/ready HTTP/1\.1" 503'
+        outcomes:
+          - fail:
+              when: "true"
+              message: The api logs show failed readiness checks (usually Redis unreachable).
+          - pass:
+              when: "false"
+              message: No failed readiness checks in the api logs.

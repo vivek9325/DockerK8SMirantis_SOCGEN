@@ -1,0 +1,28 @@
+# Scenario 4: inventory
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inventory
+  namespace: trouble
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: inventory }
+  template:
+    metadata:
+      labels: { app: inventory }
+    spec:
+      containers:
+        - name: web
+          image: docker.io/YOUR_ID/tripbook:2.0
+          env: [{ name: MODE, value: web }]
+          ports: [{ containerPort: 8080, name: http }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: inventory
+  namespace: trouble
+spec:
+  selector: { app: inventry }
+  ports: [{ name: http, port: 80, targetPort: 8080 }]

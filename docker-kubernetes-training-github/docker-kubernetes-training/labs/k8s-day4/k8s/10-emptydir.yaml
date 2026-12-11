@@ -1,0 +1,27 @@
+# Lab 4.1 step 1: emptyDir. Two containers share a scratch volume that lives as long as the Pod.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: scratch
+  namespace: day4
+spec:
+  containers:
+    - name: writer
+      image: busybox:1.36
+      command: ["sh", "-c", "while true; do date '+%T written by writer' >> /scratch/log.txt; sleep 5; done"]
+      volumeMounts: [{ name: scratch, mountPath: /scratch }]
+    - name: reader
+      image: busybox:1.36
+      command: ["sh", "-c", "tail -F /scratch/log.txt"]
+      volumeMounts: [{ name: scratch, mountPath: /scratch, readOnly: true }]
+    - name: ramdisk
+      image: busybox:1.36
+      command: ["sh", "-c", "df -h /fast; sleep 3600"]
+      volumeMounts: [{ name: fast, mountPath: /fast }]
+  volumes:
+    - name: scratch
+      emptyDir: {}
+    - name: fast
+      emptyDir:
+        medium: Memory        # tmpfs; counts against the container's memory limit
+        sizeLimit: 64Mi

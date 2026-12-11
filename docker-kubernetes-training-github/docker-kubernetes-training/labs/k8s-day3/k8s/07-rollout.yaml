@@ -1,0 +1,41 @@
+# Lab 3.4: a Deployment tuned for safe rolling updates
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shop-web
+  labels: { app: shop-web }
+  annotations:
+    kubernetes.io/change-cause: "tripbook 2.0, first release"
+spec:
+  replicas: 4
+  revisionHistoryLimit: 5
+  minReadySeconds: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1               # at most 5 Pods during the update
+      maxUnavailable: 0         # never fewer than 4 ready Pods
+  selector:
+    matchLabels: { app: shop-web }
+  template:
+    metadata:
+      labels: { app: shop-web }
+    spec:
+      containers:
+        - name: web
+          image: docker.io/YOUR_ID/tripbook:2.0
+          ports: [{ containerPort: 8080, name: http }]
+          readinessProbe:
+            httpGet: { path: /ready, port: http }
+            periodSeconds: 2
+          resources:
+            requests: { cpu: 50m, memory: 32Mi }
+            limits: { cpu: 250m, memory: 128Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: shop-web
+spec:
+  selector: { app: shop-web }
+  ports: [{ name: http, port: 80, targetPort: http }]

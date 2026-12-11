@@ -1,0 +1,21 @@
+# tripbook 1.1: the Lab 1.5 solution
+# Changes from 1.0: stops cleanly on docker stop, reports its health, carries a version label
+FROM ubuntu:24.04
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends python3 \
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY app/ .
+# Metadata last: a new VERSION does not invalidate the layers above
+ARG VERSION=1.1
+LABEL org.opencontainers.image.title="tripbook" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.description="Travel search demo app for the Docker Day 1 labs"
+ENV PORT=8080 GREETING="Welcome to tripbook"
+EXPOSE 8080
+USER ubuntu
+# server.py ends cleanly on SIGINT (KeyboardInterrupt) but ignores SIGTERM as PID 1
+STOPSIGNAL SIGINT
+HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \
+  CMD ["python3", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8080/health', timeout=2).status == 200 else 1)"]
+CMD ["python3", "server.py"]

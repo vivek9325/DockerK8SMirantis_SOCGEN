@@ -1,0 +1,46 @@
+# Scenario 1: promo
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: promo
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: promo
+  namespace: promo
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: promo }
+  template:
+    metadata:
+      labels: { app: promo }
+    spec:
+      containers:
+        - name: web
+          image: busybox:1.36
+          command: ["sh", "-c", "mkdir -p /www && echo 'Winter promo: 20% off' > /www/index.html && httpd -f -p 8080 -h /www"]
+          ports: [{ containerPort: 8080, name: http }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: promo
+  namespace: promo
+spec:
+  selector: { app: promo }
+  ports: [{ name: http, port: 80, targetPort: http }]
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: promo
+  namespace: promo
+spec:
+  parentRefs:
+    - { name: tripbook, namespace: tripbook-gw, sectionName: http }
+  hostnames: ["promo.tripbook.example.com"]
+  rules:
+    - backendRefs:
+        - { name: promo, port: 80 }

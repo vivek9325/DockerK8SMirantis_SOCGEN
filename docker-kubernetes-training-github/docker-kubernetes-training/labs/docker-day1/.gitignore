@@ -1,0 +1,4 @@
+*.env
+*.tar
+*.log
+__pycache__/

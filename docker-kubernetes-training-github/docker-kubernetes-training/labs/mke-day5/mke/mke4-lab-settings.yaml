@@ -1,0 +1,23 @@
+# Reference only: the parts of mke4.yaml that Lab 5.1 sets (mke/configure-mke4.sh writes them for you).
+# Everything else stays as "mkectl init" generated it. Never change metadata.namespace (it must be mke).
+spec:
+  hosts:
+    - role: controller+worker          # mke1: control plane + workloads
+      ssh: { address: 192.0.2.31, user: <ssh-user>, port: 22, keyPath: /home/<you>/.ssh/id_ed25519 }
+    - role: worker                     # mke2
+      ssh: { address: 192.0.2.32, user: <ssh-user>, port: 22, keyPath: /home/<you>/.ssh/id_ed25519 }
+    - role: worker                     # mke3
+      ssh: { address: 192.0.2.33, user: <ssh-user>, port: 22, keyPath: /home/<you>/.ssh/id_ed25519 }
+  apiServer:
+    externalAddress: "mke.example.com:33001"   # CPLB virtual IP name + HTTPS Gateway ingress node port
+  gatewayMKEIngress:
+    nodePorts:
+      https: 33001
+  network:
+    controlPlaneLoadBalancing:                 # built-in L2 load balancer (keepalived VIP), MKE 4.2.0+
+      enabled: true
+      virtualIPs:
+        - 192.0.2.30/24
+      virtualRouterID: 30                      # 1-255, unique on this network segment
+  # license:
+  #   token: <never written into this file in class: the licence is applied in the Dashboard>

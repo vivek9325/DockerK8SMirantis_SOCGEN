@@ -1,0 +1,7 @@
+# Lab-only secrets and credentials: never commit
+*.env
+*.key
+*.crt
+*.csr
+*kubeconfig*
+*.db

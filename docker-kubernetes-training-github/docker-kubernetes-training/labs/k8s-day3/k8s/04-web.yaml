@@ -1,0 +1,59 @@
+# Lab 3.2: the web tier (3 replicas) and four kinds of Service in front of it
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  labels: { app: tripbook, tier: web }
+spec:
+  replicas: 3
+  selector:
+    matchLabels: { app: tripbook, tier: web }
+  template:
+    metadata:
+      labels: { app: tripbook, tier: web }
+    spec:
+      containers:
+        - name: web
+          image: docker.io/YOUR_ID/tripbook:2.0
+          ports: [{ containerPort: 8080, name: http }]
+          readinessProbe:
+            httpGet: { path: /ready, port: http }
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 50m, memory: 32Mi }
+            limits: { cpu: 250m, memory: 128Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web                     # ClusterIP: a stable virtual IP inside the cluster
+spec:
+  selector: { app: tripbook, tier: web }
+  ports: [{ name: http, port: 80, targetPort: http }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-nodeport            # NodePort: the ClusterIP plus a port on every node
+spec:
+  type: NodePort
+  selector: { app: tripbook, tier: web }
+  ports: [{ name: http, port: 80, targetPort: http, nodePort: 30080 }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-headless            # headless: no virtual IP; DNS returns every ready Pod's address
+spec:
+  clusterIP: None
+  selector: { app: tripbook, tier: web }
+  ports: [{ name: http, port: 8080, targetPort: http }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-lb                  # LoadBalancer: an external address from MetalLB
+spec:
+  type: LoadBalancer
+  selector: { app: tripbook, tier: web }
+  ports: [{ name: http, port: 80, targetPort: http }]

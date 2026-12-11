@@ -1,0 +1,25 @@
+# kubeadm configuration for the Day 2 lab cluster.
+# Replace 192.0.2.21 with cp1's own address before use (Lab 2.5 step 1 does it with sed).
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: InitConfiguration
+localAPIEndpoint:
+  advertiseAddress: 192.0.2.21
+  bindPort: 6443
+nodeRegistration:
+  criSocket: unix:///run/containerd/containerd.sock
+---
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: ClusterConfiguration
+clusterName: tripbook-lab
+networking:
+  podSubnet: 192.168.0.0/16      # Calico's default Pod range: must not overlap the node network
+  serviceSubnet: 10.96.0.0/12
+  dnsDomain: cluster.local
+---
+apiVersion: kubelet.config.k8s.io/v1beta1
+kind: KubeletConfiguration
+cgroupDriver: systemd            # the kubeadm default, stated for clarity; matches containerd
+---
+apiVersion: kubeproxy.config.k8s.io/v1alpha1
+kind: KubeProxyConfiguration
+mode: iptables                   # explicit: kube-proxy 1.37 warns when the mode is empty

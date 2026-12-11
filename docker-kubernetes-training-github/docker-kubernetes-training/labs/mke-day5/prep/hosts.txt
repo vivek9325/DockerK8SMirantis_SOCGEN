@@ -1,0 +1,5 @@
+# Lab names for Day 5 (invented addresses from the documentation range 192.0.2.0/24).
+192.0.2.30   mke.example.com          # CPLB virtual IP: Dashboard and API entry point
+192.0.2.31   mke1
+192.0.2.32   mke2
+192.0.2.33   mke3

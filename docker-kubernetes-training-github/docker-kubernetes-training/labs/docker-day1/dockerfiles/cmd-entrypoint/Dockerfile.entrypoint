@@ -1,0 +1,4 @@
+# ENTRYPOINT is the fixed program; CMD gives default arguments you can override
+FROM busybox:1.36
+ENTRYPOINT ["ping", "-c", "2"]
+CMD ["127.0.0.1"]

@@ -1,0 +1,29 @@
+{{- if .Values.hooks.preflight }}
+# A hook: Helm runs this Job BEFORE it installs or upgrades the release, and waits for it.
+# If the Job fails, the install/upgrade stops. The Job is deleted once it succeeds.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "tripbook.fullname" . }}-preflight
+  labels:
+    {{- include "tripbook.labels" . | nindent 4 }}
+  annotations:
+    "helm.sh/hook": pre-install,pre-upgrade
+    "helm.sh/hook-weight": "0"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: check
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              echo "preflight: release {{ .Release.Name }} revision {{ .Release.Revision }} in {{ .Release.Namespace }}"
+              echo "preflight: image {{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+              nslookup kubernetes.default.svc.cluster.local >/dev/null && echo "preflight: cluster DNS ok"
+{{- end }}

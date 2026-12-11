@@ -1,0 +1,30 @@
+# Scenario 2: pricing
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pricing
+  namespace: trouble
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: pricing }
+  template:
+    metadata:
+      labels: { app: pricing }
+    spec:
+      containers:
+        - name: pricing
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              echo "pricing: loading /config/rates.json"
+              test -f /config/rates.json || { echo "FATAL: /config/rates.json not found"; exit 1; }
+              echo "pricing: rates loaded"; cat /config/rates.json; sleep 3600
+          volumeMounts: [{ name: config, mountPath: /config }]
+      volumes:
+        - name: config
+          configMap:
+            name: rates
+            optional: true

@@ -1,0 +1,8 @@
+apiVersion: v2
+name: tripbook
+description: tripbook web front end (Day 4 Helm lab)
+type: application
+version: 0.1.0          # chart version: bump on every chart change
+appVersion: "2.0"       # app version: default image tag
+maintainers:
+  - name: StackMaster Tech training

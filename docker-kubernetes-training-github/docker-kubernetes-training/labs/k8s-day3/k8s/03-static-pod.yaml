@@ -1,0 +1,13 @@
+# Lab 3.1: a static Pod. Copy this file to /etc/kubernetes/manifests/ on worker1;
+# the kubelet there starts it without the API server's scheduler, and keeps a read-only "mirror Pod" in the API.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: static-clock
+  namespace: default
+  labels: { app: static-clock }
+spec:
+  containers:
+    - name: clock
+      image: busybox:1.36
+      command: ['sh', '-c', 'while true; do date -u; sleep 10; done']

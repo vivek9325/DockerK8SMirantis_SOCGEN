@@ -1,0 +1,43 @@
+# Lab 4.1 steps 7-10: dynamic provisioning with the local-path StorageClass.
+# The PVC stays Pending until a Pod uses it (WaitForFirstConsumer), then a PV appears by itself.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: redis-data
+  namespace: day4
+spec:
+  storageClassName: local-path
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 256Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  namespace: day4
+  labels: { app.kubernetes.io/name: redis }
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate              # RWO volume: the old Pod must let go before the new one starts
+  selector:
+    matchLabels: { app.kubernetes.io/name: redis }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: redis }
+    spec:
+      containers:
+        - name: redis
+          image: redis:7.4
+          args: ["--appendonly", "yes", "--dir", "/data"]
+          ports: [{ containerPort: 6379, name: redis }]
+          volumeMounts: [{ name: data, mountPath: /data }]
+          resources:
+            requests: { cpu: 50m, memory: 32Mi }
+            limits: { cpu: 250m, memory: 128Mi }
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: redis-data

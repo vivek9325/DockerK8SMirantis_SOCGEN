@@ -1,0 +1,14 @@
+# Lab-only credentials and cluster data: never commit
+*.env
+*.key
+*.crt
+*.pem
+*.lic
+*kubeconf*
+*kubeconfig*
+mke4.yaml
+mke4.yaml.orig
+*dsinfo*
+support-bundle-*
+*.zip
+*.tar.gz
